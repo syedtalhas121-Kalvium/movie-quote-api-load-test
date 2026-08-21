@@ -1,0 +1,47 @@
+# Artillery load test for the Movie Quote API.
+# The phases ramp traffic gradually and then sustain the peak arrival rate.
+config:
+  target: "http://localhost:3001"
+  phases:
+    - duration: 10
+      arrivalRate: 2
+      name: "Warm up"
+    - duration: 30
+      arrivalRate: 2
+      rampTo: 50
+      name: "Ramp up to peak"
+    - duration: 20
+      arrivalRate: 50
+      name: "Sustain peak load"
+  ensure:
+    p95: 1000
+    maxErrorRate: 1
+
+scenarios:
+  - name: "Get all quotes (unpaginated)"
+    weight: 1
+    flow:
+      - get:
+          url: "/api/quotes/unpaginated"
+          expect:
+            - statusCode: 200
+
+  - name: "Get paginated quotes (page 1, limit 20)"
+    weight: 1
+    flow:
+      - get:
+          url: "/api/quotes?page=1&limit=20"
+          expect:
+            - statusCode: 200
+
+  - name: "Add quote to favorites"
+    weight: 1
+    flow:
+      - post:
+          url: "/api/favorites"
+          headers:
+            Content-Type: "application/json"
+          json:
+            quoteId: 42
+          expect:
+            - statusCode: 200
